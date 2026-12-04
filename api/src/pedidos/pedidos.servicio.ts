@@ -4,8 +4,13 @@ import {
   agruparCantidadesPorProducto,
   validarProductosDelPedido,
   type ItemPedidoEntrada,
-  type ProductoPedido,
 } from "./pedidos.reglas";
+import {
+  bloquearProductos,
+  existeCooperativa,
+  insertarItemsYDescontarStock,
+  insertarPedido,
+} from "./pedidos.repositorio";
 
 /**
  * Resultado del alta de un pedido.
@@ -14,21 +19,12 @@ export interface PedidoCreado {
   id: number;
 }
 
-interface ProductoFila {
-  id: number | string;
-  cooperativa_id: number | string;
-  stock: number | string;
-}
-
-interface PedidoFila {
-  id: number | string;
-}
-
 /**
  * Crea un pedido y descuenta el stock de sus productos.
  *
  * La operación se ejecuta dentro de `conTransaccion`, que centraliza el
- * `BEGIN`, el `COMMIT`/`ROLLBACK` y la liberación de la conexión:
+ * `BEGIN`, el `COMMIT`/`ROLLBACK` y la liberación de la conexión. Las
+ * consultas y escrituras quedan encapsuladas en `pedidos.repositorio.ts`:
  * 1. Verifica que la cooperativa exista.
  * 2. Bloquea las filas de los productos con `FOR UPDATE`, en orden de ID,
  *    para que dos pedidos concurrentes no vendan el mismo stock.
@@ -49,66 +45,19 @@ export async function crearPedido(
   items: ItemPedidoEntrada[],
 ): Promise<PedidoCreado> {
   return conTransaccion(async (cliente) => {
-    const cooperativa = await cliente.query(
-      "SELECT id FROM cooperativas WHERE id = $1",
-      [cooperativaId],
-    );
-
-    if ((cooperativa.rowCount ?? 0) === 0) {
+    if (!(await existeCooperativa(cliente, cooperativaId))) {
       throw new ErrorRecursoNoEncontrado("Cooperativa no encontrada");
     }
 
-    const idsProductos = [...new Set(items.map((item) => item.productoId))];
+    const cantidades = agruparCantidadesPorProducto(items);
+    const productos = await bloquearProductos(cliente, [
+      ...cantidades.keys(),
+    ]);
 
-    const productos = await cliente.query(
-      `SELECT id, cooperativa_id, stock
-       FROM productos
-       WHERE id = ANY($1::int[])
-       ORDER BY id
-       FOR UPDATE`,
-      [idsProductos],
-    );
+    validarProductosDelPedido(items, productos, cooperativaId);
 
-    const productosPedido: ProductoPedido[] = (
-      productos.rows as ProductoFila[]
-    ).map((fila) => ({
-      id: Number(fila.id),
-      cooperativaId: Number(fila.cooperativa_id),
-      stock: Number(fila.stock),
-    }));
-
-    validarProductosDelPedido(items, productosPedido, cooperativaId);
-
-    const pedido = await cliente.query(
-      `INSERT INTO pedidos (cooperativa_id, estado)
-       VALUES ($1, 'pendiente')
-       RETURNING id`,
-      [cooperativaId],
-    );
-
-    const filaPedido = pedido.rows[0] as PedidoFila | undefined;
-
-    if (!filaPedido) {
-      throw new Error("No se pudo obtener el id del pedido creado");
-    }
-
-    const pedidoId = Number(filaPedido.id);
-    const cantidades = [...agruparCantidadesPorProducto(items)];
-
-    for (const [productoId, cantidad] of cantidades) {
-      await cliente.query(
-        `INSERT INTO items_pedido (pedido_id, producto_id, cantidad)
-         VALUES ($1, $2, $3)`,
-        [pedidoId, productoId, cantidad],
-      );
-
-      await cliente.query(
-        `UPDATE productos
-         SET stock = stock - $2
-         WHERE id = $1`,
-        [productoId, cantidad],
-      );
-    }
+    const pedidoId = await insertarPedido(cliente, cooperativaId);
+    await insertarItemsYDescontarStock(cliente, pedidoId, cantidades);
 
     return { id: pedidoId };
   });
