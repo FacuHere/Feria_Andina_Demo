@@ -1,6 +1,6 @@
 {
   "name": "feria-andina",
-  "version": "0.1.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Feria Andina · catálogo de productos de cooperativas (API Express + web React)",
   "engines": {
@@ -16,6 +16,7 @@
     "typecheck": "npm --prefix api run typecheck && npm --prefix web run typecheck",
     "typecheck:api": "npm --prefix api run typecheck",
     "typecheck:web": "npm --prefix web run typecheck",
+    "check": "npm run typecheck && npm test",
     "verify": "npm run typecheck && npm test"
   }
 }
