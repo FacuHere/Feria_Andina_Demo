@@ -13,10 +13,10 @@ El repositorio reúne el catálogo de productos de cooperativas, la creación tr
 
 ## Requisitos previos
 
-- **Node.js >= 20** y npm >= 10.
+- **Node.js >= 20.19** y npm >= 10.
 - **PostgreSQL 14+** con una base de datos para el proyecto y las tablas `cooperativas`, `productos`, `pedidos` e `items_pedido`.
 
-> La consigna del Módulo 5 menciona Node.js >= 18, pero el `package.json` de este repositorio declara `engines.node >= 20` y Vitest 4 no es compatible con Node 18. El pipeline fija Node.js 20.
+> La consigna del Módulo 5 menciona Node.js >= 18, pero Vite 8 exige Node.js >= 20.19 y Vitest 4 no es compatible con Node 18. El `package.json` declara `engines.node >= 20.19` y el pipeline fija Node.js 20.
 
 ## Puesta en marcha
 
@@ -27,16 +27,16 @@ El repositorio reúne el catálogo de productos de cooperativas, la creación tr
    cd Feria_Andina_Demo
    ```
 
-2. Copiar las variables de entorno de ejemplo:
+2. Copiar las variables de entorno de ejemplo al directorio de la API:
 
    ```bash
-   cp .env.example .env
+   cp .env.example api/.env
    ```
 
    En Windows (PowerShell o CMD):
 
    ```powershell
-   Copy-Item .env.example .env
+   Copy-Item .env.example api/.env
    ```
 
 3. Instalar las dependencias de la raíz, la API y la web:
@@ -55,7 +55,21 @@ El repositorio reúne el catálogo de productos de cooperativas, la creación tr
 
    La API queda escuchando en `http://localhost:3000` (o en el puerto definido en `PORT`).
 
-5. Ejecutar los tests:
+5. Iniciar la web con Vite (en otra terminal):
+
+   ```bash
+   npm run dev:web
+   ```
+
+   La web queda en `http://localhost:5173` y redirige `/productos` y `/pedidos` a la API.
+
+   Para levantar ambos servidores con un solo comando:
+
+   ```bash
+   npm run dev:all
+   ```
+
+6. Ejecutar los tests:
 
    ```bash
    npm test          # tests de API y web
@@ -63,20 +77,50 @@ El repositorio reúne el catálogo de productos de cooperativas, la creación tr
    npm run verify    # alias histórico de typecheck + tests
    ```
 
+## Base de datos local
+
+Con PostgreSQL corriendo en Docker:
+
+```bash
+docker run -d --name postgres-feria \
+  -e POSTGRES_PASSWORD=postgres \
+  -e POSTGRES_DB=feria_andina \
+  -p 5432:5432 \
+  -v feria_andina_pgdata:/var/lib/postgresql \
+  postgres
+
+docker exec -i postgres-feria psql -U postgres -d feria_andina < schema.sql
+docker exec -i postgres-feria psql -U postgres -d feria_andina < seed.sql
+```
+
+`schema.sql` crea las tablas y `seed.sql` carga 1 cooperativa y 6 productos de demostración. Ambos scripts reinician los datos.
+
+> En PowerShell, la redirección `< archivo.sql` no funciona. Usar:
+>
+> ```powershell
+> Get-Content schema.sql | docker exec -i postgres-feria psql -U postgres -d feria_andina
+> Get-Content seed.sql | docker exec -i postgres-feria psql -U postgres -d feria_andina
+> ```
+
 ## Variables de entorno
 
 | Variable | Obligatoria | Valor por defecto | Descripción |
 |---|---|---|---|
 | `PORT` | No | `3000` | Puerto HTTP de la API. |
-| `DATABASE_URL` | Sí | — | Cadena de conexión de PostgreSQL, por ejemplo `postgresql://usuario:clave@localhost:5432/feria_andina`. |
+| `DB_HOST` | No | `localhost` | Host de PostgreSQL. |
+| `DB_PORT` | No | `5432` | Puerto de PostgreSQL. |
+| `DB_USER` | No | `postgres` | Usuario de PostgreSQL. |
+| `DB_PASSWORD` | No | `postgres` | Contraseña de PostgreSQL. |
+| `DB_NAME` | No | `feria_andina` | Nombre de la base de datos. |
+| `DATABASE_URL` | No | — | Alternativa a las variables `DB_*`: cadena completa de conexión. |
 
-El archivo `.env` está ignorado por Git. Nunca se deben commitear credenciales reales.
+El archivo `api/.env` está ignorado por Git. Nunca se deben commitear credenciales reales.
 
 ## Endpoints
 
 | Método | Ruta | Descripción | Autenticación |
 |---|---|---|---|
-| `GET` | `/productos?cooperativaId=3&pagina=1` | Lista los productos de una cooperativa con paginación fija de 20. | Pública |
+| `GET` | `/productos?cooperativaId=1&pagina=1` | Lista los productos de una cooperativa con paginación fija de 20. | Pública |
 | `POST` | `/pedidos` | Crea un pedido y descuenta stock de forma transaccional. | Cabecera `x-cooperativa-id` obligatoria |
 
 La especificación completa está en [`docs/openapi.yaml`](docs/openapi.yaml) y el diseño funcional en [`docs/api-pedidos.md`](docs/api-pedidos.md).
@@ -86,8 +130,8 @@ La especificación completa está en [`docs/openapi.yaml`](docs/openapi.yaml) y 
 ```bash
 curl -X POST http://localhost:3000/pedidos \
   -H "Content-Type: application/json" \
-  -H "x-cooperativa-id: 3" \
-  -d '{"cooperativaId":3,"items":[{"productoId":1,"cantidad":2}]}'
+  -H "x-cooperativa-id: 1" \
+  -d '{"cooperativaId":1,"items":[{"productoId":1,"cantidad":2}]}'
 ```
 
 > `x-cooperativa-id` simula la identidad autenticada en este ejercicio. En producción debe provenir de un JWT o de una sesión validada, nunca de una cabecera elegida por el cliente.
@@ -98,6 +142,8 @@ curl -X POST http://localhost:3000/pedidos \
 |---|---|
 | `npm run setup` | Instala las dependencias de `api/` y `web/`. |
 | `npm run dev` | Inicia la API con recarga automática (`tsx watch`). |
+| `npm run dev:web` | Inicia la web con Vite en `http://localhost:5173`. |
+| `npm run dev:all` | Levanta la API y la web en simultáneo (la API sin recarga automática). |
 | `npm test` | Ejecuta los tests de API y web. |
 | `npm run test:api` | Ejecuta solo los tests de la API. |
 | `npm run test:web` | Ejecuta solo los tests de la web. |

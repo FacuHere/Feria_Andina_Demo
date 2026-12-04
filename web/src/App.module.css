@@ -1,0 +1,20 @@
+.app {
+  min-height: 100vh;
+  background-color: #fafafa;
+  color: #222222;
+}
+
+.encabezado {
+  padding: 2rem 1rem 0;
+}
+
+.titulo {
+  margin: 0;
+  font-size: 2rem;
+  color: #1f6f43;
+}
+
+.subtitulo {
+  margin: 0.25rem 0 0;
+  color: #555555;
+}

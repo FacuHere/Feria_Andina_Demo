@@ -38,7 +38,7 @@ paths:
           schema:
             type: integer
             minimum: 1
-          example: 3
+          example: 1
         - name: pagina
           in: query
           required: false
@@ -96,7 +96,7 @@ paths:
           schema:
             type: integer
             minimum: 1
-          example: 3
+          example: 1
       requestBody:
         required: true
         content:
@@ -104,7 +104,7 @@ paths:
             schema:
               $ref: "#/components/schemas/NuevoPedido"
             example:
-              cooperativaId: 3
+              cooperativaId: 1
               items:
                 - productoId: 1
                   cantidad: 2
@@ -207,7 +207,7 @@ components:
         cooperativaId:
           type: integer
           minimum: 1
-          example: 3
+          example: 1
         items:
           type: array
           minItems: 1
