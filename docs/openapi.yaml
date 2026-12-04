@@ -11,7 +11,7 @@ info:
     provenir de un JWT o de una sesión validada.
   contact:
     name: Equipo Feria Andina
-    url: https://github.com/FacuHere/Feria_Andina_Modulo_4
+    url: https://github.com/FacuHere/Feria_Andina_Demo
 servers:
   - url: http://localhost:3000
     description: Desarrollo local

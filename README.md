@@ -23,8 +23,8 @@ El repositorio reúne el catálogo de productos de cooperativas, la creación tr
 1. Clonar el repositorio e ingresar al directorio:
 
    ```bash
-   git clone https://github.com/FacuHere/Feria_Andina_Modulo_4.git
-   cd Feria_Andina_Modulo_4
+   git clone https://github.com/FacuHere/Feria_Andina_Demo.git
+   cd Feria_Andina_Demo
    ```
 
 2. Copiar las variables de entorno de ejemplo:

@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Changed
+
+- Se actualizaron los enlaces del README, el CHANGELOG y OpenAPI al repositorio `FacuHere/Feria_Andina_Demo`.
+
 ## [1.1.0] - 2026-12-04
 
 ### Added
@@ -39,5 +43,5 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 - Todas las consultas SQL usan parámetros (`$1`, `$2`, `$3`) o `unnest` con arreglos tipados; no hay interpolación de valores.
 - El workflow de CI usa permisos mínimos (`contents: read`).
 
-[Unreleased]: https://github.com/FacuHere/Feria_Andina_Modulo_4/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/FacuHere/Feria_Andina_Modulo_4/releases/tag/v1.1.0
+[Unreleased]: https://github.com/FacuHere/Feria_Andina_Demo/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/FacuHere/Feria_Andina_Demo/releases/tag/v1.1.0
