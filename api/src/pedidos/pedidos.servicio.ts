@@ -1,4 +1,4 @@
-import { pool } from "../db";
+import { conTransaccion } from "../db";
 import {
   ErrorRecursoNoEncontrado,
   agruparCantidadesPorProducto,
@@ -27,14 +27,15 @@ interface PedidoFila {
 /**
  * Crea un pedido y descuenta el stock de sus productos.
  *
- * La operación se ejecuta dentro de una transacción manual:
+ * La operación se ejecuta dentro de `conTransaccion`, que centraliza el
+ * `BEGIN`, el `COMMIT`/`ROLLBACK` y la liberación de la conexión:
  * 1. Verifica que la cooperativa exista.
  * 2. Bloquea las filas de los productos con `FOR UPDATE`, en orden de ID,
  *    para que dos pedidos concurrentes no vendan el mismo stock.
  * 3. Valida pertenencia a la cooperativa y stock total por producto.
  * 4. Inserta el pedido y sus ítems y descuenta el stock.
- * 5. Confirma la transacción; ante cualquier error, revierte y conserva
- *    el error original.
+ * 5. Confirma la transacción; ante cualquier error, `conTransaccion`
+ *    revierte y conserva el error original.
  *
  * @param cooperativaId Cooperativa que realiza el pedido.
  * @param items Ítems ya validados del pedido.
@@ -47,11 +48,7 @@ export async function crearPedido(
   cooperativaId: number,
   items: ItemPedidoEntrada[],
 ): Promise<PedidoCreado> {
-  const cliente = await pool.connect();
-
-  try {
-    await cliente.query("BEGIN");
-
+  return conTransaccion(async (cliente) => {
     const cooperativa = await cliente.query(
       "SELECT id FROM cooperativas WHERE id = $1",
       [cooperativaId],
@@ -113,17 +110,6 @@ export async function crearPedido(
       );
     }
 
-    await cliente.query("COMMIT");
     return { id: pedidoId };
-  } catch (error) {
-    try {
-      await cliente.query("ROLLBACK");
-    } catch {
-      // El error original es más relevante que un fallo del rollback.
-    }
-
-    throw error;
-  } finally {
-    cliente.release();
-  }
+  });
 }
