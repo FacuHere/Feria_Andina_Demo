@@ -1,4 +1,5 @@
 import express from "express";
+import { pedidosRouter } from "./pedidos/pedidos.routes";
 import { productosRouter } from "./productos/productos.routes";
 
 /**
@@ -9,3 +10,4 @@ export const app = express();
 
 app.use(express.json());
 app.use(productosRouter);
+app.use(pedidosRouter);
