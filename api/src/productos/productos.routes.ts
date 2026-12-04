@@ -1,27 +1,8 @@
 import { Router, type Request, type Response } from "express";
+import { leerEnteroPositivo } from "../seguridad";
 import { listarProductosPorCooperativa } from "./productos.servicio";
 
 export const productosRouter = Router();
-
-/**
- * Convierte un valor de query string en un entero positivo.
- *
- * @param valor Valor recibido en `req.query`.
- * @returns El entero positivo o `null` si el valor no es válido.
- */
-function leerEnteroPositivo(valor: unknown): number | null {
-  if (typeof valor !== "string") {
-    return null;
-  }
-
-  const texto = valor.trim();
-  if (!/^\d+$/.test(texto)) {
-    return null;
-  }
-
-  const numero = Number(texto);
-  return Number.isSafeInteger(numero) && numero > 0 ? numero : null;
-}
 
 /**
  * GET /productos

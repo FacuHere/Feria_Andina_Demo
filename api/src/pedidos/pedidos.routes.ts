@@ -1,5 +1,10 @@
 import { Router, type Request, type Response } from "express";
 import {
+  autorizarCooperativa,
+  obtenerCooperativaAutenticada,
+  requerirCooperativaAutenticada,
+} from "../seguridad";
+import {
   ErrorPedidoInvalido,
   ErrorRecursoNoEncontrado,
   ErrorStockInsuficiente,
@@ -38,43 +43,58 @@ function validarCuerpoOResponder(
 /**
  * POST /pedidos
  *
- * Crea un pedido para una cooperativa. El cuerpo debe incluir
- * `cooperativaId` e `items` con `productoId` y `cantidad`.
+ * Crea un pedido para la cooperativa autenticada. La identidad se toma
+ * de la cabecera `x-cooperativa-id` y debe coincidir con el
+ * `cooperativaId` del cuerpo. El cuerpo debe incluir `cooperativaId` e
+ * `items` con `productoId` y `cantidad`.
  *
  * Respuestas:
  * - `201` con `{ id }` si el pedido se crea.
  * - `400` si el cuerpo es inválido o un producto es de otra cooperativa.
+ * - `401` si falta la identificación de la cooperativa autenticada.
+ * - `403` si intenta operar sobre otra cooperativa.
  * - `404` si la cooperativa o un producto no existe.
  * - `409` si no hay stock suficiente.
  * - `500` genérico ante errores internos.
  */
-pedidosRouter.post("/pedidos", async (req: Request, res: Response) => {
-  const cuerpo = validarCuerpoOResponder(req, res);
+pedidosRouter.post(
+  "/pedidos",
+  requerirCooperativaAutenticada,
+  async (req: Request, res: Response) => {
+    const cuerpo = validarCuerpoOResponder(req, res);
 
-  if (cuerpo === null) {
-    return;
-  }
-
-  try {
-    const pedido = await crearPedido(cuerpo.cooperativaId, cuerpo.items);
-    res.status(201).json(pedido);
-  } catch (error) {
-    if (error instanceof ErrorPedidoInvalido) {
-      res.status(400).json({ error: error.message });
+    if (cuerpo === null) {
       return;
     }
 
-    if (error instanceof ErrorRecursoNoEncontrado) {
-      res.status(404).json({ error: error.message });
+    if (!autorizarCooperativa(res, cuerpo.cooperativaId)) {
       return;
     }
 
-    if (error instanceof ErrorStockInsuficiente) {
-      res.status(409).json({ error: error.message });
-      return;
-    }
+    try {
+      const pedido = await crearPedido(
+        obtenerCooperativaAutenticada(res),
+        cuerpo.items,
+      );
+      res.status(201).json(pedido);
+    } catch (error) {
+      if (error instanceof ErrorPedidoInvalido) {
+        res.status(400).json({ error: error.message });
+        return;
+      }
 
-    console.error("Error al crear el pedido:", error);
-    res.status(500).json({ error: "No se pudo crear el pedido" });
-  }
-});
+      if (error instanceof ErrorRecursoNoEncontrado) {
+        res.status(404).json({ error: error.message });
+        return;
+      }
+
+      if (error instanceof ErrorStockInsuficiente) {
+        res.status(409).json({ error: error.message });
+        return;
+      }
+
+      console.error("Error al crear el pedido:", error);
+      res.status(500).json({ error: "No se pudo crear el pedido" });
+    }
+  },
+);

@@ -17,7 +17,7 @@ Cada pedido corresponde a una sola cooperativa. Todos sus productos deben perten
 
 | Método y ruta | Datos de entrada | Respuesta exitosa | Errores |
 |---|---|---|---|
-| `POST /pedidos` | Cuerpo con `cooperativaId` e `items`. Cada ítem lleva `productoId` y `cantidad`. | `201` con el `id` del pedido creado. | `400` por datos inválidos, pedido vacío o producto de otra cooperativa. `404` si la cooperativa o un producto no existe. `409` si falta stock. |
+| `POST /pedidos` | Cabecera `x-cooperativa-id` con la cooperativa autenticada y cuerpo con `cooperativaId` e `items`. Cada ítem lleva `productoId` y `cantidad`. | `201` con el `id` del pedido creado. | `400` por datos inválidos, pedido vacío o producto de otra cooperativa. `401` si falta la identificación. `403` si el `cooperativaId` no coincide con la cooperativa autenticada. `404` si la cooperativa o un producto no existe. `409` si falta stock. |
 | `GET /pedidos/:id` | `id` en la ruta. | `200` con el pedido, su estado y sus ítems. | `400` si el ID es inválido. `404` si el pedido no existe. |
 | `PATCH /pedidos/:id/estado` | `id` en la ruta y `estado` en el cuerpo. | `200` con el pedido actualizado. | `400` si el ID o el estado es inválido. `404` si el pedido no existe. |
 
@@ -46,3 +46,11 @@ Cada pedido corresponde a una sola cooperativa. Todos sus productos deben perten
 Los errores se devuelven como JSON con un campo `error`. Por ejemplo, un `409` puede devolver `{"error":"Stock insuficiente para el producto solicitado"}`.
 
 **Regla de estado propuesta para revisar.** El pedido se crea en `pendiente`. El `PATCH` permite marcarlo como `preparado`. Si se repite esa solicitud, devuelve `200` y el pedido sigue preparado. Enviar `pendiente` como destino devuelve `400`.
+
+## 5. Seguridad de acceso
+
+`POST /pedidos` exige la cabecera `x-cooperativa-id` con un entero positivo. El valor debe coincidir con el `cooperativaId` del cuerpo; si no coincide, responde `403`. Si falta o es inválido, responde `401`.
+
+Esta cabecera simula la identidad que en producción debe entregar un middleware de autenticación (JWT o sesión validada). El cliente no debe poder elegir libremente la cooperativa: el servidor debe tomar el ID del token o de la sesión, no del cuerpo. Nunca se debe confiar en una cabecera enviada directamente por el navegador.
+
+`GET /productos` se mantiene como catálogo público de solo lectura. Si el catálogo debe ser privado por cooperativa, se debe aplicar el mismo middleware y comparar el `cooperativaId` de la query con el autenticado.

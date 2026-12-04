@@ -79,11 +79,31 @@ function configurarConsulta(respuestas: RespuestasConsulta): void {
 }
 
 /**
+ * Envía un pedido con la cabecera que identifica a la cooperativa autenticada.
+ *
+ * En este ejercicio la identidad se simula con `x-cooperativa-id` para
+ * poder probar el control de acceso sin montar un login completo.
+ *
+ * @param cuerpo Cuerpo del pedido.
+ * @param cooperativaId Cooperativa autenticada; por defecto, la 3.
+ */
+function enviarPedido(
+  cuerpo: Record<string, unknown>,
+  cooperativaId = "3",
+) {
+  return request(app)
+    .post("/pedidos")
+    .set("x-cooperativa-id", cooperativaId)
+    .send(cuerpo);
+}
+
+/**
  * Tests de integración de `POST /pedidos`.
  *
  * Usan Supertest contra la app Express y mockean `pg` para no depender de
  * una base real. Cubren el caso válido, los datos inválidos, el conflicto
- * de stock, la cooperativa inexistente y el error 500 genérico.
+ * de stock, la cooperativa inexistente, el error 500 genérico y el control
+ * de acceso por cooperativa.
  */
 describe("POST /pedidos", () => {
   beforeEach(() => {
@@ -106,12 +126,10 @@ describe("POST /pedidos", () => {
       pedido: { rows: [{ id: 10 }], rowCount: 1 },
     });
 
-    const respuesta = await request(app)
-      .post("/pedidos")
-      .send({
-        cooperativaId: 3,
-        items: [{ productoId: 1, cantidad: 2 }],
-      });
+    const respuesta = await enviarPedido({
+      cooperativaId: 3,
+      items: [{ productoId: 1, cantidad: 2 }],
+    });
 
     expect(respuesta.status).toBe(201);
     expect(respuesta.body).toEqual({ id: 10 });
@@ -147,7 +165,7 @@ describe("POST /pedidos", () => {
     ];
 
     for (const cuerpo of casosInvalidos) {
-      const respuesta = await request(app).post("/pedidos").send(cuerpo);
+      const respuesta = await enviarPedido(cuerpo);
 
       expect(respuesta.status).toBe(400);
       expect(respuesta.body).toHaveProperty("error");
@@ -165,15 +183,13 @@ describe("POST /pedidos", () => {
       },
     });
 
-    const respuesta = await request(app)
-      .post("/pedidos")
-      .send({
-        cooperativaId: 3,
-        items: [
-          { productoId: 1, cantidad: 2 },
-          { productoId: 1, cantidad: 3 },
-        ],
-      });
+    const respuesta = await enviarPedido({
+      cooperativaId: 3,
+      items: [
+        { productoId: 1, cantidad: 2 },
+        { productoId: 1, cantidad: 3 },
+      ],
+    });
 
     expect(respuesta.status).toBe(409);
     expect(respuesta.body).toEqual({
@@ -196,12 +212,13 @@ describe("POST /pedidos", () => {
       cooperativa: { rows: [], rowCount: 0 },
     });
 
-    const respuesta = await request(app)
-      .post("/pedidos")
-      .send({
+    const respuesta = await enviarPedido(
+      {
         cooperativaId: 99,
         items: [{ productoId: 1, cantidad: 1 }],
-      });
+      },
+      "99",
+    );
 
     expect(respuesta.status).toBe(404);
     expect(respuesta.body).toEqual({
@@ -220,12 +237,10 @@ describe("POST /pedidos", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
     clienteMock.query.mockRejectedValue(new Error("conexión rechazada"));
 
-    const respuesta = await request(app)
-      .post("/pedidos")
-      .send({
-        cooperativaId: 3,
-        items: [{ productoId: 1, cantidad: 1 }],
-      });
+    const respuesta = await enviarPedido({
+      cooperativaId: 3,
+      items: [{ productoId: 1, cantidad: 1 }],
+    });
 
     expect(respuesta.status).toBe(500);
     expect(respuesta.body).toEqual({
@@ -233,5 +248,70 @@ describe("POST /pedidos", () => {
     });
     expect(JSON.stringify(respuesta.body)).not.toContain("conexión rechazada");
     expect(clienteMock.release).toHaveBeenCalledTimes(1);
+  });
+
+  describe("control de acceso", () => {
+    it("devuelve 401 si falta la cooperativa autenticada", async () => {
+      configurarConsulta({
+        cooperativa: { rows: [{ id: 3 }], rowCount: 1 },
+        productos: {
+          rows: [{ id: 1, cooperativa_id: 3, stock: 5 }],
+          rowCount: 1,
+        },
+        pedido: { rows: [{ id: 10 }], rowCount: 1 },
+      });
+
+      const respuesta = await request(app).post("/pedidos").send({
+        cooperativaId: 3,
+        items: [{ productoId: 1, cantidad: 1 }],
+      });
+
+      expect(respuesta.status).toBe(401);
+      expect(respuesta.body).toEqual({
+        error: "Cooperativa no autenticada",
+      });
+      expect(conectarMock).not.toHaveBeenCalled();
+    });
+
+    it("devuelve 401 si la cooperativa autenticada es inválida", async () => {
+      const respuesta = await request(app)
+        .post("/pedidos")
+        .set("x-cooperativa-id", "no-es-un-numero")
+        .send({
+          cooperativaId: 3,
+          items: [{ productoId: 1, cantidad: 1 }],
+        });
+
+      expect(respuesta.status).toBe(401);
+      expect(respuesta.body).toEqual({
+        error: "Cooperativa no autenticada",
+      });
+      expect(conectarMock).not.toHaveBeenCalled();
+    });
+
+    it("devuelve 403 si intenta crear un pedido para otra cooperativa", async () => {
+      configurarConsulta({
+        cooperativa: { rows: [{ id: 99 }], rowCount: 1 },
+        productos: {
+          rows: [{ id: 1, cooperativa_id: 99, stock: 5 }],
+          rowCount: 1,
+        },
+        pedido: { rows: [{ id: 10 }], rowCount: 1 },
+      });
+
+      const respuesta = await request(app)
+        .post("/pedidos")
+        .set("x-cooperativa-id", "3")
+        .send({
+          cooperativaId: 99,
+          items: [{ productoId: 1, cantidad: 1 }],
+        });
+
+      expect(respuesta.status).toBe(403);
+      expect(respuesta.body).toEqual({
+        error: "No autorizado para operar sobre otra cooperativa",
+      });
+      expect(conectarMock).not.toHaveBeenCalled();
+    });
   });
 });

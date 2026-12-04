@@ -9,6 +9,7 @@
 - TypeScript estricto: no usar `any`.
 - Nombres de variables, funciones y componentes en español (`producto`, `pedido`, `cooperativa`).
 - Validar los parámetros en la ruta antes de llamar al servicio.
+- No confiar en el `cooperativaId` que envía el cliente para autorizar: usar la cooperativa autenticada.
 - SQL siempre con parámetros (`$1`, `$2`); nunca `${}` ni concatenación.
 - Los errores 500 devuelven un mensaje genérico; el detalle va al log, nunca al cliente.
 - Todo cambio va con sus tests, incluidos los casos de error y los límites.
