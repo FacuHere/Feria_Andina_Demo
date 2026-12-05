@@ -6,6 +6,10 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y e
 
 ## [Unreleased]
 
+### Added
+
+- Documentación final del MVP: plan de desarrollo, bitácora integrada de decisiones, matriz de impacto del uso de IA y cheatsheet operativa.
+
 ### Changed
 
 - Se actualizaron los enlaces del README, el CHANGELOG y OpenAPI al repositorio `FacuHere/Feria_Andina_Demo`.

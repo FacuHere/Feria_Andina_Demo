@@ -11,6 +11,15 @@ El repositorio reúne el catálogo de productos de cooperativas, la creación tr
 - **Tests:** Vitest, Supertest y Testing Library.
 - **CI:** GitHub Actions (Node.js 20).
 
+## Documentación de entrega
+
+| Documento | Contenido |
+|---|---|
+| [`docs/plan.md`](docs/plan.md) | Hoja de ruta M3–M5, distribución del equipo, arquitectura y brechas |
+| [`docs/bitacora.md`](docs/bitacora.md) | Bitácora integrada de decisiones aceptadas y descartadas |
+| [`docs/impacto.md`](docs/impacto.md) | Matriz de impacto del uso de IA en cinco tareas reales |
+| [`docs/cheatsheet.md`](docs/cheatsheet.md) | Prompts, comandos, reglas y errores típicos |
+
 ## Requisitos previos
 
 - **Node.js >= 20.19** y npm >= 10.
@@ -168,6 +177,10 @@ curl -X POST http://localhost:3000/pedidos \
 │   ├── package.json
 │   └── vitest.config.ts
 ├── docs/
+│   ├── plan.md                   # Plan del MVP y arquitectura
+│   ├── bitacora.md               # Bitácora integrada de decisiones
+│   ├── impacto.md                # Matriz de impacto del uso de IA
+│   ├── cheatsheet.md             # Comandos, prompts y reglas
 │   ├── api-pedidos.md            # Contrato funcional de pedidos
 │   ├── openapi.yaml              # Especificación OpenAPI 3
 │   └── bitacora-m*.md            # Bitácoras de los módulos
