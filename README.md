@@ -183,7 +183,7 @@ curl -X POST http://localhost:3000/pedidos \
 
 ## Calidad y CI
 
-El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada `pull_request` hacia `main` con permisos de solo lectura (`contents: read`). Usa Node.js 20 con caché de npm y ejecuta:
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada `pull_request` y `push` hacia `main` o `master`, con permisos de solo lectura (`contents: read`). Usa Node.js 20 con caché de npm y ejecuta:
 
 ```text
 npm ci

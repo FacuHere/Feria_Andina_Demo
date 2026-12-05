@@ -44,6 +44,8 @@ Resultados reales:
 - `npm run verify`: **API 24/24**, **Web 21/21**.
 - `npm ci` + `npm run typecheck` + `npm test`: **verde**, igual que el pipeline.
 
+> Las cifras de web (21/21) corresponden al estado previo al carrito. Con el carrito, la suite actual tiene **34 tests de web**.
+
 > Única advertencia no bloqueante: `npm` reportó la deprecación transitiva de `whatwg-encoding@3.1.1`. No afecta la instalación ni los tests.
 
 ---
@@ -81,13 +83,13 @@ Es un salto **MINOR** porque agrega funcionalidad de forma retrocompatible:
 - Los `401`/`403` son el comportamiento esperado para solicitudes no autorizadas; no rompen a los clientes que envían la identidad correcta.
 - El CI, el README y el CHANGELOG no cambian el runtime.
 
-La rama de trabajo es `modulo5-ci`. El PR debe abrirse contra `main`. **Nota operativa:** el remoto se inicializó en el Módulo 4 con `modulo4-calidad` como única rama; para esta entrega se creó `main` desde `modulo4-calidad` (`198498f`), de modo que el PR de M5 tenga una base estable.
+La rama de trabajo es `modulo5-ci` y el PR [#1](https://github.com/FacuHere/Feria_Andina_Demo/pull/1) ya está abierto contra `main`. **Nota operativa:** el remoto se inicializó en el Módulo 4 con `modulo4-calidad` como única rama; para esta entrega se creó `main` desde `modulo4-calidad` (`198498f`), de modo que el PR de M5 tenga una base estable.
 
 ---
 
 ## 4. Pipeline
 
-`.github/workflows/ci.yml` se ejecuta en `pull_request` hacia `main` y cumple con:
+`.github/workflows/ci.yml` se ejecuta en `pull_request` y `push` hacia `main` y `master`, y cumple con:
 
 - `permissions: contents: read`.
 - `actions/checkout@v4`.
@@ -106,16 +108,18 @@ Tests       1 failed | 23 passed (24)
 AssertionError: expected 201 to be 200
 ```
 
-Al restaurar el test, la corrida volvió a verde con **24/24 + 21/21**.
+Al restaurar el test, la corrida volvió a verde con **24/24 + 21/21** en ese momento; con el carrito, la web pasó a **34/34**.
 
 ### Links de las corridas en GitHub
 
-| Corrida | Link | Estado |
-|---|---|---|
-| ❌ Rojo | _Pendiente: pegar el link de la primera corrida del PR_ | A completar al abrir el PR |
-| ✅ Verde | _Pendiente: pegar el link de la corrida final del PR_ | A completar al abrir el PR |
+El PR [#1](https://github.com/FacuHere/Feria_Andina_Demo/pull/1) se abrió desde `modulo5-ci` hacia `main`. La primera corrida no se ejecutó porque el PR tenía un conflicto en `README.md`: GitHub no ejecuta workflows en PRs con conflictos. Se fusionó `main`, se resolvió el README y se actualizaron los triggers a `push` y `pull_request` para `main` y `master`.
 
-Para completarlos: abrir el PR de `modulo5-ci` hacia `main`, entrar en la pestaña **Actions**, seleccionar el workflow **CI** y copiar la URL de la corrida fallida y de la corrida final exitosa.
+| Corrida | Link | Commit | Estado |
+|---|---|---|---|
+| ❌ Rojo | [47462498208](https://github.com/FacuHere/Feria_Andina_Demo/actions/runs/47462498208) | `73f86e8` | `failure` — fallo controlado en `pedidos.test.ts` (`201`→`200`) |
+| ✅ Verde | [47462604272](https://github.com/FacuHere/Feria_Andina_Demo/actions/runs/47462604272) | `e51af54` | `success` — revert del fallo controlado |
+
+El fallo rojo fue intencional y se revirtió en el commit siguiente; el PR queda en verde. La suite actual, con el carrito incluido, es **24/24 tests de API + 34/34 de web**.
 
 ---
 
@@ -141,7 +145,11 @@ La automatización se concentra en lo repetible y verificable. El merge y el dep
 | `cb128f1` | `docs(m5): agregar README verificado y especificación OpenAPI v3` |
 | `c41739c` | `ci(m5): configurar pipeline de GitHub Actions en ci.yml` |
 | `549e50d` | `chore(m5): agregar script check, comando /describir-pr y CHANGELOG v1.1.0` |
-| _este archivo_ | `docs(m5): agregar bitacora m5 de automatizacion y CI` |
+| `fb138cf` | `ci(m5): ejecutar workflow en push y pull_request hacia main y master` |
+| `8109779` | `feat(web): agregar carrito de compras y confirmacion de pedidos` |
+| `73f86e8` | `test(m5): forzar fallo controlado para verificar el pipeline` |
+| `e51af54` | `Revert "test(m5): forzar fallo controlado para verificar el pipeline"` |
+| _este archivo_ | `docs(m5): registrar corridas roja y verde del PR #1` |
 
 ---
 
@@ -151,7 +159,7 @@ La automatización se concentra en lo repetible y verificable. El merge y el dep
 npm run check:  OK
 npm run verify: OK
 API:            24/24 tests
-Web:            21/21 tests
+Web:            34/34 tests
 Typecheck:      OK
 npm audit:      0 vulnerabilities (api y web, producción)
 ```
