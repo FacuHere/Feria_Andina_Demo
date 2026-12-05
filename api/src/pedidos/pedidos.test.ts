@@ -131,7 +131,7 @@ describe("POST /pedidos", () => {
       items: [{ productoId: 1, cantidad: 2 }],
     });
 
-    expect(respuesta.status).toBe(200);
+    expect(respuesta.status).toBe(201);
     expect(respuesta.body).toEqual({ id: 10 });
 
     const consultas = clienteMock.query.mock.calls.map(([sql]) =>
