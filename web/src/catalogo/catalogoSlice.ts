@@ -1,15 +1,6 @@
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-
-/**
- * Producto del catálogo de una cooperativa.
- */
-export interface Producto {
-  id: number;
-  nombre: string;
-  precio: number;
-  stock: number;
-  categoria: string;
-}
+import type { Producto } from "../types";
+export type { Producto } from "../types";
 
 interface CatalogoState {
   productos: Producto[];
@@ -54,6 +45,9 @@ export const obtenerProductos = createAsyncThunk<
     return rejectWithValue("No se pudieron obtener los productos");
   }
 });
+
+/** Nombre usado por las pantallas al refrescar el catálogo. */
+export const cargarProductos = obtenerProductos;
 
 const catalogoSlice = createSlice({
   name: "catalogo",

@@ -1,3 +1,4 @@
+import { Carrito } from "./carrito/Carrito";
 import { Catalogo } from "./catalogo/Catalogo";
 import estilos from "./App.module.css";
 
@@ -15,8 +16,9 @@ export function App() {
         <p className={estilos.subtitulo}>Cooperativa Textil Andina</p>
       </header>
 
-      <main>
+      <main className={estilos.contenido}>
         <Catalogo cooperativaId={COOPERATIVA_DEMO} />
+        <Carrito cooperativaId={COOPERATIVA_DEMO} />
       </main>
     </div>
   );
