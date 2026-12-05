@@ -1,14 +1,9 @@
 # feria-andina-equipo
-
-Repo del equipo · Alkemy IA Jujuy · Feria Andina
-
-Repositorio grupal del curso **AI Developer Accelerator & Professional Skills** (Alkemy + Provincia de Jujuy). Reúne el trabajo en equipo del proyecto Feria Andina con asistencia de IA.
+Repositorio  del curso **AI Developer Accelerator & Professional Skills** (Alkemy + Provincia de Jujuy). Reúne el trabajo en equipo del proyecto Feria Andina con asistencia de IA.
 
 ## Integrantes
-- [csongedyanto](https://github.com/csongedyanto)
 - [FacuHere](https://github.com/FacuHere)
-- [axel4679](https://github.com/axel4679)
-- [KROMA-networking](https://github.com/KROMA-networking)
+
 
 ## Contenido
 | Ruta | Qué es |
