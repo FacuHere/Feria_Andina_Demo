@@ -1,13 +1,36 @@
-import { Pool, type PoolClient } from "pg";
+import { Pool, type PoolClient, type PoolConfig } from "pg";
+
+/**
+ * Construye la configuración del pool.
+ *
+ * Prioriza `DATABASE_URL`; si no está definida, usa las variables `DB_*`
+ * del archivo `api/.env`. Si tampoco existen, deja que `pg` aplique sus
+ * valores por defecto y las variables estándar `PG*`.
+ *
+ * @returns Configuración lista para `new Pool`.
+ */
+function crearConfiguracion(): PoolConfig {
+  if (process.env.DATABASE_URL) {
+    return { connectionString: process.env.DATABASE_URL };
+  }
+
+  if (process.env.DB_HOST || process.env.DB_NAME) {
+    return {
+      host: process.env.DB_HOST ?? "localhost",
+      port: Number(process.env.DB_PORT ?? 5432),
+      user: process.env.DB_USER ?? "postgres",
+      password: process.env.DB_PASSWORD ?? "postgres",
+      database: process.env.DB_NAME ?? "feria_andina",
+    };
+  }
+
+  return {};
+}
 
 /**
  * Pool de conexiones a PostgreSQL.
- * La cadena de conexión se toma de `DATABASE_URL`; si no está definida,
- * `pg` usa las variables estándar de PostgreSQL (PGHOST, PGUSER, etc.).
  */
-export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-});
+export const pool = new Pool(crearConfiguracion());
 
 /**
  * Ejecuta una operación dentro de una transacción.

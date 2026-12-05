@@ -1,0 +1,246 @@
+openapi: 3.0.3
+info:
+  title: Feria Andina API
+  version: 1.1.0
+  description: |
+    API REST para el catálogo de productos y la creación de pedidos de las
+    cooperativas de Feria Andina.
+
+    La creación de pedidos exige la cabecera `x-cooperativa-id`, que en este
+    ejercicio simula la identidad autenticada. En producción ese valor debe
+    provenir de un JWT o de una sesión validada.
+  contact:
+    name: Equipo Feria Andina
+    url: https://github.com/FacuHere/Feria_Andina_Demo
+servers:
+  - url: http://localhost:3000
+    description: Desarrollo local
+tags:
+  - name: Productos
+    description: Catálogo de productos por cooperativa
+  - name: Pedidos
+    description: Alta transaccional de pedidos
+paths:
+  /productos:
+    get:
+      summary: Lista los productos de una cooperativa
+      description: |
+        Devuelve una página de 20 productos de la cooperativa indicada.
+        El catálogo es público y de solo lectura.
+      operationId: listarProductos
+      tags:
+        - Productos
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          description: Identificador de la cooperativa.
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+        - name: pagina
+          in: query
+          required: false
+          description: Número de página, empezando en 1.
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          example: 1
+      responses:
+        "200":
+          description: Página de productos de la cooperativa.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Producto"
+        "400":
+          description: |
+            `cooperativaId` falta o no es un entero positivo, o `pagina`
+            no es un entero positivo.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: cooperativaId es obligatorio y debe ser un entero positivo
+        "500":
+          description: Error interno al consultar los productos.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No se pudieron obtener los productos
+  /pedidos:
+    post:
+      summary: Crea un pedido para la cooperativa autenticada
+      description: |
+        Crea un pedido, inserta sus ítems y descuenta el stock dentro de una
+        transacción. Todos los productos deben pertenecer a la cooperativa
+        autenticada. Si el mismo producto aparece en varios ítems, las
+        cantidades se suman para validar el stock total.
+      operationId: crearPedido
+      tags:
+        - Pedidos
+      parameters:
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          description: |
+            Identificador de la cooperativa autenticada. Debe coincidir con
+            el `cooperativaId` del cuerpo.
+          schema:
+            type: integer
+            minimum: 1
+          example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NuevoPedido"
+            example:
+              cooperativaId: 1
+              items:
+                - productoId: 1
+                  cantidad: 2
+      responses:
+        "201":
+          description: Pedido creado correctamente.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PedidoCreado"
+              example:
+                id: 10
+        "400":
+          description: |
+            Cuerpo inválido, pedido vacío, cantidades inválidas o producto
+            de otra cooperativa.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: items debe ser un arreglo con al menos un elemento
+        "401":
+          description: Falta la identificación de la cooperativa autenticada o es inválida.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Cooperativa no autenticada
+        "403":
+          description: El `cooperativaId` del cuerpo no coincide con la cooperativa autenticada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No autorizado para operar sobre otra cooperativa
+        "404":
+          description: La cooperativa o alguno de los productos no existe.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Cooperativa no encontrada
+        "409":
+          description: No hay stock suficiente para la cantidad total solicitada.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: Stock insuficiente para el producto solicitado
+        "500":
+          description: Error interno al crear el pedido.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+              example:
+                error: No se pudo crear el pedido
+components:
+  schemas:
+    Producto:
+      type: object
+      description: Producto del catálogo de una cooperativa.
+      required:
+        - id
+        - nombre
+        - precio
+        - stock
+        - categoria
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 1
+        nombre:
+          type: string
+          example: Poncho de llama
+        precio:
+          type: number
+          format: float
+          description: Precio en pesos argentinos.
+          example: 1500
+        stock:
+          type: integer
+          minimum: 0
+          example: 4
+        categoria:
+          type: string
+          example: Textiles
+    NuevoPedido:
+      type: object
+      required:
+        - cooperativaId
+        - items
+      properties:
+        cooperativaId:
+          type: integer
+          minimum: 1
+          example: 1
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ItemPedido"
+    ItemPedido:
+      type: object
+      required:
+        - productoId
+        - cantidad
+      properties:
+        productoId:
+          type: integer
+          minimum: 1
+          example: 1
+        cantidad:
+          type: integer
+          minimum: 1
+          example: 2
+    PedidoCreado:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: integer
+          minimum: 1
+          example: 10
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+          example: Stock insuficiente para el producto solicitado

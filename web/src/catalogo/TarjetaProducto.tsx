@@ -3,6 +3,7 @@ import estilos from "./TarjetaProducto.module.css";
 
 interface TarjetaProductoProps {
   producto: Producto;
+  onAgregar?: () => void;
 }
 
 const formateadorPrecio = new Intl.NumberFormat("es-AR", {
@@ -26,8 +27,12 @@ function formatearPrecio(precio: number): string {
  * Si el stock es cero, muestra "Sin stock" y omite el precio.
  *
  * @param props.producto Producto a mostrar.
+ * @param props.onAgregar Acción al agregar el producto al carrito.
  */
-export function TarjetaProducto({ producto }: TarjetaProductoProps) {
+export function TarjetaProducto({
+  producto,
+  onAgregar,
+}: TarjetaProductoProps) {
   const sinStock = producto.stock === 0;
 
   return (
@@ -42,6 +47,15 @@ export function TarjetaProducto({ producto }: TarjetaProductoProps) {
 
       <p className={estilos.stock}>Stock: {producto.stock}</p>
       <p className={estilos.categoria}>{producto.categoria}</p>
+
+      <button
+        type="button"
+        className={estilos.agregar}
+        onClick={onAgregar}
+        disabled={sinStock}
+      >
+        + Agregar al carrito
+      </button>
     </article>
   );
 }

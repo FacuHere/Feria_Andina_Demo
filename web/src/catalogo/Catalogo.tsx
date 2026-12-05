@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { agregarProducto } from "../carrito/carritoSlice";
 import { useAppDispatch, useAppSelector } from "../hooks";
 import { obtenerProductos } from "./catalogoSlice";
 import { TarjetaProducto } from "./TarjetaProducto";
@@ -44,7 +45,10 @@ export function Catalogo({ cooperativaId }: CatalogoProps) {
       <ul className={estilos.lista}>
         {productos.map((producto) => (
           <li key={producto.id} className={estilos.item}>
-            <TarjetaProducto producto={producto} />
+            <TarjetaProducto
+              producto={producto}
+              onAgregar={() => dispatch(agregarProducto(producto))}
+            />
           </li>
         ))}
       </ul>

@@ -1,5 +1,5 @@
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Producto } from "./catalogoSlice";
 import { TarjetaProducto } from "./TarjetaProducto";
 
@@ -30,5 +30,33 @@ describe("TarjetaProducto", () => {
     expect(screen.getByText("Sin stock")).toBeTruthy();
     expect(screen.queryByText(/\$/)).toBeNull();
     expect(screen.getByText("Stock: 0")).toBeTruthy();
+  });
+
+  it("invoca onAgregar al hacer clic en 'Agregar al carrito'", () => {
+    const onAgregar = vi.fn();
+
+    render(<TarjetaProducto producto={producto} onAgregar={onAgregar} />);
+    fireEvent.click(screen.getByRole("button", { name: "+ Agregar al carrito" }));
+
+    expect(onAgregar).toHaveBeenCalledOnce();
+  });
+
+  it("deshabilita 'Agregar' cuando no hay stock", () => {
+    const onAgregar = vi.fn();
+
+    render(
+      <TarjetaProducto
+        producto={{ ...producto, stock: 0 }}
+        onAgregar={onAgregar}
+      />,
+    );
+
+    const boton = screen.getByRole("button", {
+      name: "+ Agregar al carrito",
+    }) as HTMLButtonElement;
+
+    expect(boton.disabled).toBe(true);
+    fireEvent.click(boton);
+    expect(onAgregar).not.toHaveBeenCalled();
   });
 });
